@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Your financial overview at a glance</p>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card stat-balance" id="stat-balance">
+        <div class="stat-icon">💎</div>
+        <div class="stat-info">
+            <span class="stat-label">Total Balance</span>
+            <span class="stat-value" data-value="{{ stats.balance }}">₹{{ "%.2f"|format(stats.balance) }}</span>
+        </div>
+    </div>
+    <div class="stat-card stat-income" id="stat-income">
+        <div class="stat-icon">📈</div>
+        <div class="stat-info">
+            <span class="stat-label">Total Income</span>
+            <span class="stat-value" data-value="{{ stats.total_income }}">₹{{ "%.2f"|format(stats.total_income)
+                }}</span>
+        </div>
+    </div>
+    <div class="stat-card stat-expense" id="stat-expense">
+        <div class="stat-icon">📉</div>
+        <div class="stat-info">
+            <span class="stat-label">Total Expenses</span>
+            <span class="stat-value" data-value="{{ stats.total_expense }}">₹{{ "%.2f"|format(stats.total_expense)
+                }}</span>
+        </div>
+    </div>
+    <div class="stat-card stat-today" id="stat-today">
+        <div class="stat-icon">📅</div>
+        <div class="stat-info">
+            <span class="stat-label">Today's Spending</span>
+            <span class="stat-value" data-value="{{ stats.today_expense }}">₹{{ "%.2f"|format(stats.today_expense)
+                }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Overview -->
+<div class="stats-grid stats-grid-2">
+    <div class="stat-card stat-month-income" id="stat-month-income">
+        <div class="stat-icon">🟢</div>
+        <div class="stat-info">
+            <span class="stat-label">This Month Income</span>
+            <span class="stat-value">₹{{ "%.2f"|format(stats.month_income) }}</span>
+        </div>
+    </div>
+    <div class="stat-card stat-month-expense" id="stat-month-expense">
+        <div class="stat-icon">🔴</div>
+        <div class="stat-info">
+            <span class="stat-label">This Month Expenses</span>
+            <span class="stat-value">₹{{ "%.2f"|format(stats.month_expense) }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Category Chart -->
+    <div class="card chart-card" id="category-chart-card">
+        <div class="card-header">
+            <h2 class="card-title">Expense Breakdown</h2>
+            <span class="card-badge">This Month</span>
+        </div>
+        <div class="chart-container">
+            {% if stats.category_data %}
+            <canvas id="categoryChart" width="400" height="300"></canvas>
+            {% else %}
+            <div class="empty-state">
+                <span class="empty-icon">📊</span>
+                <p>No expenses this month yet</p>
+                <a href="{{ url_for('add') }}" class="btn btn-primary btn-sm">Add Expense</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="card" id="recent-transactions-card">
+        <div class="card-header">
+            <h2 class="card-title">Recent Transactions</h2>
+            <a href="{{ url_for('transactions') }}" class="card-link">View All →</a>
+        </div>
+        <div class="transaction-list">
+            {% if stats.recent %}
+            {% for txn in stats.recent %}
+            <div class="transaction-item">
+                <div class="txn-icon">{{ icons.get(txn.category, '💰') }}</div>
+                <div class="txn-details">
+                    <span class="txn-category">{{ txn.category }}</span>
+                    <span class="txn-date">{{ txn.date }}</span>
+                </div>
+                <div class="txn-amount {{ 'income' if txn.type == 'income' else 'expense' }}">
+                    {{ '+' if txn.type == 'income' else '-' }}₹{{ "%.2f"|format(txn.amount) }}
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <span class="empty-icon">📝</span>
+                <p>No transactions yet</p>
+                <a href="{{ url_for('add') }}" class="btn btn-primary btn-sm">Add First Transaction</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if stats.category_data %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        const categoryLabels = [{% for c in stats.category_data %}'{{ c.category }}'{% if not loop.last %}, {% endif %} {% endfor %}];
+    const categoryValues = [{% for c in stats.category_data %}{ { c.total } } {% if not loop.last %}, {% endif %} {% endfor %}];
+
+    const colors = [
+        '#8B5CF6', '#06B6D4', '#10B981', '#F59E0B',
+        '#EF4444', '#EC4899', '#6366F1', '#14B8A6',
+        '#F97316', '#84CC16', '#A855F7', '#3B82F6'
+    ];
+
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: categoryLabels,
+            datasets: [{
+                data: categoryValues,
+                backgroundColor: colors.slice(0, categoryLabels.length),
+                borderWidth: 0,
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: '#CBD5E1',
+                        padding: 16,
+                        font: { family: 'Inter', size: 12 },
+                        usePointStyle: true,
+                        pointStyleWidth: 10
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                    titleColor: '#F1F5F9',
+                    bodyColor: '#CBD5E1',
+                    borderColor: 'rgba(139, 92, 246, 0.3)',
+                    borderWidth: 1,
+                    padding: 12,
+                    titleFont: { family: 'Inter', weight: '600' },
+                    bodyFont: { family: 'Inter' },
+                    callbacks: {
+                        label: function (ctx) {
+                            return ` ₹${ctx.parsed.toFixed(2)}`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    });
+</script>
+{% endif %}
+{% endblock %}

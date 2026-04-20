@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}{% if editing %}Edit{% else %}Add{% endif %} Transaction{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">{% if editing %}Edit Transaction{% else %}New Transaction{% endif %}</h1>
+    <p class="page-subtitle">{% if editing %}Update the details below{% else %}Record your income or expense{% endif %}
+    </p>
+</div>
+
+<div class="card form-card" id="transaction-form-card">
+    <form method="POST" class="transaction-form" id="transaction-form">
+        <!-- Type Toggle -->
+        <div class="form-group">
+            <label class="form-label">Transaction Type</label>
+            <div class="type-toggle" id="type-toggle">
+                <button type="button"
+                    class="type-btn expense-btn {% if not editing or txn.type == 'expense' %}active{% endif %}"
+                    data-type="expense" id="btn-expense">
+                    <span class="type-icon">📉</span> Expense
+                </button>
+                <button type="button"
+                    class="type-btn income-btn {% if editing and txn.type == 'income' %}active{% endif %}"
+                    data-type="income" id="btn-income">
+                    <span class="type-icon">📈</span> Income
+                </button>
+            </div>
+            <input type="hidden" name="type" id="type-input" value="{{ txn.type if editing else 'expense' }}">
+        </div>
+
+        <!-- Amount -->
+        <div class="form-group">
+            <label class="form-label" for="amount">Amount (₹)</label>
+            <div class="input-wrapper amount-input">
+                <span class="input-prefix">₹</span>
+                <input type="number" name="amount" id="amount" class="form-input" placeholder="0.00" step="0.01"
+                    min="0.01" required value="{{ txn.amount if editing else '' }}">
+            </div>
+        </div>
+
+        <!-- Category -->
+        <div class="form-group">
+            <label class="form-label" for="category">Category</label>
+            <select name="category" id="category" class="form-input form-select" required>
+                <option value="" disabled {% if not editing %}selected{% endif %}>Select a category</option>
+                <optgroup label="Expense Categories" id="expense-categories">
+                    {% for cat in categories.expense %}
+                    <option value="{{ cat }}" {% if editing and txn.category==cat %}selected{% endif %}>{{ cat }}
+                    </option>
+                    {% endfor %}
+                </optgroup>
+                <optgroup label="Income Categories" id="income-categories">
+                    {% for cat in categories.income %}
+                    <option value="{{ cat }}" {% if editing and txn.category==cat %}selected{% endif %}>{{ cat }}
+                    </option>
+                    {% endfor %}
+                </optgroup>
+            </select>
+        </div>
+
+        <!-- Date -->
+        <div class="form-group">
+            <label class="form-label" for="date">Date</label>
+            <input type="date" name="date" id="date" class="form-input" value="{{ txn.date if editing else today }}"
+                required>
+        </div>
+
+        <!-- Notes -->
+        <div class="form-group">
+            <label class="form-label" for="notes">Notes <span class="optional">(optional)</span></label>
+            <textarea name="notes" id="notes" class="form-input form-textarea"
+                placeholder="e.g., Lunch at cafe, Monthly rent..."
+                rows="3">{{ txn.notes if editing else '' }}</textarea>
+        </div>
+
+        <!-- Submit -->
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg" id="btn-submit">
+                {% if editing %}💾 Update Transaction{% else %}✅ Add Transaction{% endif %}
+            </button>
+            {% if editing %}
+            <a href="{{ url_for('transactions') }}" class="btn btn-secondary btn-lg">Cancel</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const typeInput = document.getElementById('type-input');
+        const typeBtns = document.querySelectorAll('.type-btn');
+        const expenseCategories = document.getElementById('expense-categories');
+        const incomeCategories = document.getElementById('income-categories');
+        const categorySelect = document.getElementById('category');
+
+        function updateCategories(type) {
+            if (type === 'expense') {
+                expenseCategories.style.display = '';
+                incomeCategories.style.display = 'none';
+                // Reset selection if current is from wrong group
+                const currentVal = categorySelect.value;
+                const expenseOpts = Array.from(expenseCategories.options).map(o => o.value);
+                if (!expenseOpts.includes(currentVal)) {
+                    categorySelect.value = '';
+                }
+            } else {
+                expenseCategories.style.display = 'none';
+                incomeCategories.style.display = '';
+                const currentVal = categorySelect.value;
+                const incomeOpts = Array.from(incomeCategories.options).map(o => o.value);
+                if (!incomeOpts.includes(currentVal)) {
+                    categorySelect.value = '';
+                }
+            }
+        }
+
+        typeBtns.forEach(btn => {
+            btn.addEventListener('click', function () {
+                typeBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                typeInput.value = this.dataset.type;
+                updateCategories(this.dataset.type);
+            });
+        });
+
+        // Initialize categories
+        updateCategories(typeInput.value);
+    });
+</script>
+{% endblock %}

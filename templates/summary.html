@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Monthly Summary{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Monthly Summary</h1>
+    <div class="page-header-actions">
+        <a href="{{ url_for('summary', year=data.year - 1) }}" class="btn btn-secondary btn-sm" id="btn-prev-year">← {{
+            data.year - 1 }}</a>
+        <span class="year-badge">{{ data.year }}</span>
+        {% if data.year < current_year %} <a href="{{ url_for('summary', year=data.year + 1) }}"
+            class="btn btn-secondary btn-sm" id="btn-next-year">{{ data.year + 1 }} →</a>
+            {% endif %}
+    </div>
+</div>
+
+<!-- Year Totals -->
+<div class="stats-grid stats-grid-3">
+    <div class="stat-card stat-income" id="stat-year-income">
+        <div class="stat-icon">📈</div>
+        <div class="stat-info">
+            <span class="stat-label">{{ data.year }} Income</span>
+            <span class="stat-value">₹{{ "%.2f"|format(data.income|sum) }}</span>
+        </div>
+    </div>
+    <div class="stat-card stat-expense" id="stat-year-expense">
+        <div class="stat-icon">📉</div>
+        <div class="stat-info">
+            <span class="stat-label">{{ data.year }} Expenses</span>
+            <span class="stat-value">₹{{ "%.2f"|format(data.expense|sum) }}</span>
+        </div>
+    </div>
+    <div class="stat-card stat-balance" id="stat-year-savings">
+        <div class="stat-icon">💰</div>
+        <div class="stat-info">
+            <span class="stat-label">{{ data.year }} Savings</span>
+            <span class="stat-value">₹{{ "%.2f"|format(data.income|sum - data.expense|sum) }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Monthly Trend Chart -->
+    <div class="card chart-card chart-card-wide" id="monthly-chart-card">
+        <div class="card-header">
+            <h2 class="card-title">Monthly Trend</h2>
+        </div>
+        <div class="chart-container chart-container-wide">
+            <canvas id="monthlyChart" width="800" height="350"></canvas>
+        </div>
+    </div>
+
+    <!-- Category Breakdown -->
+    <div class="card" id="category-breakdown-card">
+        <div class="card-header">
+            <h2 class="card-title">Expense Categories</h2>
+            <span class="card-badge">{{ data.year }}</span>
+        </div>
+        {% if data.categories %}
+        <div class="category-list">
+            {% set total_expense = data.expense|sum %}
+            {% for cat in data.categories %}
+            <div class="category-item">
+                <div class="category-info">
+                    <span class="category-icon">{{ icons.get(cat.category, '📦') }}</span>
+                    <span class="category-name">{{ cat.category }}</span>
+                </div>
+                <div class="category-bar-wrapper">
+                    <div class="category-bar"
+                        style="width: {{ (cat.total / total_expense * 100) if total_expense > 0 else 0 }}%"></div>
+                </div>
+                <div class="category-amount">₹{{ "%.0f"|format(cat.total) }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">📊</span>
+            <p>No expenses recorded for {{ data.year }}</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const ctx = document.getElementById('monthlyChart').getContext('2d');
+        const months = {{ data.months| tojson
+    }};
+    const incomeData = {{ data.income| tojson }};
+    const expenseData = {{ data.expense| tojson }};
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: months,
+            datasets: [
+                {
+                    label: 'Income',
+                    data: incomeData,
+                    backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                    borderColor: '#10B981',
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    borderSkipped: false
+                },
+                {
+                    label: 'Expenses',
+                    data: expenseData,
+                    backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                    borderColor: '#EF4444',
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    borderSkipped: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { intersect: false, mode: 'index' },
+            scales: {
+                x: {
+                    grid: { color: 'rgba(148, 163, 184, 0.08)' },
+                    ticks: { color: '#94A3B8', font: { family: 'Inter', size: 12 } }
+                },
+                y: {
+                    grid: { color: 'rgba(148, 163, 184, 0.08)' },
+                    ticks: {
+                        color: '#94A3B8',
+                        font: { family: 'Inter', size: 12 },
+                        callback: function (value) { return '₹' + value.toLocaleString(); }
+                    },
+                    beginAtZero: true
+                }
+            },
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#CBD5E1',
+                        padding: 20,
+                        font: { family: 'Inter', size: 13. },
+                        usePointStyle: true,
+                        pointStyleWidth: 10
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                    titleColor: '#F1F5F9',
+                    bodyColor: '#CBD5E1',
+                    borderColor: 'rgba(139, 92, 246, 0.3)',
+                    borderWidth: 1,
+                    padding: 12,
+                    titleFont: { family: 'Inter', weight: '600' },
+                    bodyFont: { family: 'Inter' },
+                    callbacks: {
+                        label: function (ctx) {
+                            return ` ${ctx.dataset.label}: ₹${ctx.parsed.y.toFixed(2)}`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

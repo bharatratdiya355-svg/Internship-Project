@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register — Money Trails</title>
+    <meta name="description" content="Create a Money Trails account to start tracking your expenses.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="auth-body">
+    <div class="auth-container">
+        <!-- Left Panel — Branding -->
+        <div class="auth-brand" id="auth-brand-panel">
+            <div class="brand-content">
+                <div class="brand-logo">
+                    <span class="brand-icon">💸</span>
+                    <h1 class="brand-title">Money Trails</h1>
+                </div>
+                <p class="brand-tagline">Your journey to financial<br>clarity starts here.</p>
+                <div class="brand-features">
+                    <div class="brand-feature">
+                        <span>📊</span>
+                        <span>Smart Dashboard</span>
+                    </div>
+                    <div class="brand-feature">
+                        <span>📈</span>
+                        <span>Visual Reports</span>
+                    </div>
+                    <div class="brand-feature">
+                        <span>🔒</span>
+                        <span>Secure & Private</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel — Register Form -->
+        <div class="auth-form-panel" id="register-panel">
+            <div class="auth-form-wrapper">
+                <div class="auth-header">
+                    <h2 class="auth-title">Create Account</h2>
+                    <p class="auth-subtitle">Start tracking your finances today</p>
+                </div>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-container">
+                    {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">
+                        <span>{{ message }}</span>
+                        <button class="flash-close" onclick="this.parentElement.remove()">&times;</button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('register') }}" class="auth-form" id="register-form">
+                    <div class="form-group">
+                        <label class="form-label" for="full_name">Full Name</label>
+                        <div class="input-wrapper auth-input-wrapper">
+                            <span class="input-icon">✨</span>
+                            <input type="text" name="full_name" id="full_name" class="form-input auth-input"
+                                placeholder="Enter your full name" value="{{ full_name if full_name else '' }}" required
+                                autofocus autocomplete="name">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="username">Username</label>
+                        <div class="input-wrapper auth-input-wrapper">
+                            <span class="input-icon">👤</span>
+                            <input type="text" name="username" id="username" class="form-input auth-input"
+                                placeholder="Choose a username (min 3 chars)" value="{{ username if username else '' }}"
+                                required minlength="3" autocomplete="username">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="email">Email</label>
+                        <div class="input-wrapper auth-input-wrapper">
+                            <span class="input-icon">📧</span>
+                            <input type="email" name="email" id="email" class="form-input auth-input"
+                                placeholder="Enter your email address" value="{{ email if email else '' }}" required
+                                autocomplete="email">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="password">Password</label>
+                            <div class="input-wrapper auth-input-wrapper">
+                                <span class="input-icon">🔒</span>
+                                <input type="password" name="password" id="password" class="form-input auth-input"
+                                    placeholder="Min 6 characters" required minlength="6" autocomplete="new-password">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="confirm_password">Confirm Password</label>
+                            <div class="input-wrapper auth-input-wrapper">
+                                <span class="input-icon">🔒</span>
+                                <input type="password" name="confirm_password" id="confirm_password"
+                                    class="form-input auth-input" placeholder="Re-enter password" required minlength="6"
+                                    autocomplete="new-password">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg btn-full" id="btn-register">
+                        Create Account →
+                    </button>
+                </form>
+
+                <div class="auth-footer">
+                    <p>Already have an account? <a href="{{ url_for('login') }}" class="auth-link" id="link-login">Sign
+                            in</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

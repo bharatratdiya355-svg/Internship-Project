@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Transaction History{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Transaction History</h1>
+    <p class="page-subtitle">Browse and filter all your transactions</p>
+</div>
+
+<!-- Filters -->
+<div class="card filter-card" id="filter-card">
+    <form method="GET" action="{{ url_for('transactions') }}" class="filter-form" id="filter-form">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label class="filter-label" for="filter-search">Search</label>
+                <input type="text" name="search" id="filter-search" class="form-input"
+                    placeholder="Search notes or category..." value="{{ filters.search }}">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="filter-type">Type</label>
+                <select name="type" id="filter-type" class="form-input form-select">
+                    <option value="">All Types</option>
+                    <option value="income" {% if filters.type=='income' %}selected{% endif %}>Income</option>
+                    <option value="expense" {% if filters.type=='expense' %}selected{% endif %}>Expense</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="filter-category">Category</label>
+                <select name="category" id="filter-category" class="form-input form-select">
+                    <option value="">All Categories</option>
+                    <optgroup label="Expense">
+                        {% for cat in categories.expense %}
+                        <option value="{{ cat }}" {% if filters.category==cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    <optgroup label="Income">
+                        {% for cat in categories.income %}
+                        <option value="{{ cat }}" {% if filters.category==cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </optgroup>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="filter-from">From</label>
+                <input type="date" name="date_from" id="filter-from" class="form-input" value="{{ filters.date_from }}">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="filter-to">To</label>
+                <input type="date" name="date_to" id="filter-to" class="form-input" value="{{ filters.date_to }}">
+            </div>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary" id="btn-filter">🔍 Filter</button>
+            <a href="{{ url_for('transactions') }}" class="btn btn-secondary" id="btn-clear">Clear</a>
+        </div>
+    </form>
+</div>
+
+<!-- Transaction List -->
+<div class="card" id="transactions-list-card">
+    <div class="card-header">
+        <h2 class="card-title">
+            {% if transactions %}{{ transactions|length }} Transaction{{ 's' if transactions|length != 1 }}{% else %}No
+            Transactions{% endif %}
+        </h2>
+        <a href="{{ url_for('export') }}{% if filters.type or filters.category or filters.date_from or filters.date_to %}?type={{ filters.type }}&category={{ filters.category }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}{% endif %}"
+            class="btn btn-secondary btn-sm" id="btn-export">
+            📥 Export CSV
+        </a>
+    </div>
+
+    {% if transactions %}
+    <div class="transaction-list transaction-list-full">
+        {% for txn in transactions %}
+        <div class="transaction-item transaction-item-detailed" id="txn-{{ txn.id }}">
+            <div class="txn-icon">{{ icons.get(txn.category, '💰') }}</div>
+            <div class="txn-details">
+                <span class="txn-category">{{ txn.category }}</span>
+                <span class="txn-date">{{ txn.date }}</span>
+                {% if txn.notes %}
+                <span class="txn-notes">{{ txn.notes }}</span>
+                {% endif %}
+            </div>
+            <div class="txn-right">
+                <div class="txn-amount {{ 'income' if txn.type == 'income' else 'expense' }}">
+                    {{ '+' if txn.type == 'income' else '-' }}₹{{ "%.2f"|format(txn.amount) }}
+                </div>
+                <div class="txn-actions">
+                    <a href="{{ url_for('edit', txn_id=txn.id) }}" class="btn-icon" title="Edit"
+                        id="btn-edit-{{ txn.id }}">✏️</a>
+                    <form method="POST" action="{{ url_for('delete', txn_id=txn.id) }}" class="inline-form"
+                        onsubmit="return confirm('Delete this transaction?')">
+                        <button type="submit" class="btn-icon btn-delete" title="Delete"
+                            id="btn-delete-{{ txn.id }}">🗑️</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <span class="empty-icon">🔍</span>
+        <p>No transactions found</p>
+        <a href="{{ url_for('add') }}" class="btn btn-primary btn-sm">Add Transaction</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
